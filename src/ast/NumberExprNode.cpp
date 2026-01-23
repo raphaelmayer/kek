@@ -8,7 +8,7 @@
 namespace ast {
 
 llvm::Value *NumberExprNode::codegen() {
-    return llvm::ConstantFP::get(*TheContext, llvm::APFloat(Val));
+    return llvm::ConstantFP::get(*llvmContext, llvm::APFloat(val));
 }
 
 }

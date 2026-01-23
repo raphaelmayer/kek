@@ -14,13 +14,13 @@ namespace ast {
 
 // CallExprNode - Expression class for function calls.
 class CallExprNode : public ExprNode {
-  std::string Callee;
-  std::vector<std::unique_ptr<ExprNode>> Args;
+  std::string fnName;
+  std::vector<std::unique_ptr<ExprNode>> argNodes;
 
 public:
-  CallExprNode(const std::string &Callee,
-              std::vector<std::unique_ptr<ExprNode>> Args)
-      : Callee(Callee), Args(std::move(Args)) {}
+  CallExprNode(const std::string &fnName,
+              std::vector<std::unique_ptr<ExprNode>> argNodes)
+      : fnName(fnName), argNodes(std::move(argNodes)) {}
 
   llvm::Value *codegen() override;
 };

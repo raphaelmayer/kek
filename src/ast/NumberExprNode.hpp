@@ -10,10 +10,10 @@ namespace ast {
     
 // NumberExprNode - Expression class for numeric literals like "1.0".
 class NumberExprNode : public ExprNode {
-  double Val;
+  double val;
 
 public:
-  NumberExprNode(double Val) : Val(Val) {}
+  NumberExprNode(double val) : val(val) {}
 
   llvm::Value *codegen() override;
 };

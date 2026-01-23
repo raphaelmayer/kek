@@ -12,12 +12,12 @@ namespace ast {
 
 // UnaryExprNode - Expression class for a unary operator.
 class UnaryExprNode : public ExprNode {
-  char Opcode;
-  std::unique_ptr<ExprNode> Operand;
+  char opcode;
+  std::unique_ptr<ExprNode> operandNode;
 
 public:
-  UnaryExprNode(char Opcode, std::unique_ptr<ExprNode> Operand)
-      : Opcode(Opcode), Operand(std::move(Operand)) {}
+  UnaryExprNode(char opcode, std::unique_ptr<ExprNode> operandNode)
+      : opcode(opcode), operandNode(std::move(operandNode)) {}
 
   llvm::Value *codegen() override;
 };

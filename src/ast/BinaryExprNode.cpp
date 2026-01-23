@@ -1,6 +1,7 @@
 #include "BinaryExprNode.hpp"
 #include "VariableExprNode.hpp"
 #include "../codegen.hpp"
+#include "../log/log.hpp"
 
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/Function.h"
@@ -10,56 +11,56 @@
 namespace ast {
 
 llvm::Value *BinaryExprNode::codegen() {
-  // Special case '=' because we don't want to emit the LHS as an expression.
-  if (Op == '=') {
-    // Assignment requires the LHS to be an identifier.
+  // Special case '=' because we don't want to emit the lhs as an expression.
+  if (op == '=') {
+    // Assignment requires the lhs to be an identifier.
     // This assume we're building without RTTI because LLVM builds that way by
     // default.  If you build LLVM with RTTI this can be changed to a
     // dynamic_cNode for automatic error checking.
-    VariableExprNode *LHSE = static_cast<VariableExprNode *>(LHS.get());
-    if (!LHSE)
-      return LogErrorV("destination of '=' must be a variable");
-    // Codegen the RHS.
-    llvm::Value *Val = RHS->codegen();
-    if (!Val)
+    VariableExprNode *lhsNode = static_cast<VariableExprNode *>(lhs.get());
+    if (!lhsNode)
+      return log::logErrorV("destination of '=' must be a variable");
+    // Codegen the rhs.
+    llvm::Value *val = rhs->codegen();
+    if (!val)
       return nullptr;
 
     // Look up the name.
-    llvm::Value *Variable = NamedValues[LHSE->getName()];
-    if (!Variable)
-      return LogErrorV("Unknown variable name");
+    llvm::Value *var = vars[lhsNode->getName()];
+    if (!var)
+      return log::logErrorV("Unknown variable name");
 
-    Builder->CreateStore(Val, Variable);
-    return Val;
+    llvmIrBuilder->CreateStore(val, var);
+    return val;
   }
 
-  llvm::Value *L = LHS->codegen();
-  llvm::Value *R = RHS->codegen();
-  if (!L || !R)
+  llvm::Value *l = lhs->codegen();
+  llvm::Value *r = rhs->codegen();
+  if (!l || !r)
     return nullptr;
 
-  switch (Op) {
+  switch (op) {
   case '+':
-    return Builder->CreateFAdd(L, R, "addtmp");
+    return llvmIrBuilder->CreateFAdd(l, r, "addtmp");
   case '-':
-    return Builder->CreateFSub(L, R, "subtmp");
+    return llvmIrBuilder->CreateFSub(l, r, "subtmp");
   case '*':
-    return Builder->CreateFMul(L, R, "multmp");
+    return llvmIrBuilder->CreateFMul(l, r, "multmp");
   case '<':
-    L = Builder->CreateFCmpULT(L, R, "cmptmp");
+    l = llvmIrBuilder->CreateFCmpULT(l, r, "cmptmp");
     // Convert bool 0/1 to double 0.0 or 1.0
-    return Builder->CreateUIToFP(L, llvm::Type::getDoubleTy(*TheContext), "booltmp");
+    return llvmIrBuilder->CreateUIToFP(l, llvm::Type::getDoubleTy(*llvmContext), "booltmp");
   default:
     break;
   }
 
   // If it wasn't a builtin binary operator, it must be a user defined one. Emit
   // a call to it.
-  llvm::Function *F = getFunction(std::string("binary") + Op);
-  assert(F && "binary operator not found!");
+  llvm::Function *fn = getFunction(std::string("binary") + op);
+  assert(fn && "binary operator not found!");
 
-  llvm::Value *Ops[] = {L, R};
-  return Builder->CreateCall(F, Ops, "binop");
+  llvm::Value *ops[] = {l, r};
+  return llvmIrBuilder->CreateCall(fn, ops, "binop");
 }
 
 }

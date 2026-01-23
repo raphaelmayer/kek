@@ -12,19 +12,19 @@ namespace ast {
     
 llvm::Function *PrototypeNode::codegen() {
   // Make the function type:  double(double,double) etc.
-  std::vector<llvm::Type *> Doubles(Args.size(), llvm::Type::getDoubleTy(*TheContext));
-  llvm::FunctionType *FT =
-      llvm::FunctionType::get(llvm::Type::getDoubleTy(*TheContext), Doubles, false);
+  std::vector<llvm::Type *> Doubles(args.size(), llvm::Type::getDoubleTy(*llvmContext));
+  llvm::FunctionType *fnType =
+      llvm::FunctionType::get(llvm::Type::getDoubleTy(*llvmContext), Doubles, false);
 
-  llvm::Function *F =
-      llvm::Function::Create(FT, llvm::Function::ExternalLinkage, Name, TheModule.get());
+  llvm::Function *fn =
+      llvm::Function::Create(fnType, llvm::Function::ExternalLinkage, name, llvmModule.get());
 
   // Set names for all arguments.
-  unsigned Idx = 0;
-  for (auto &Arg : F->args())
-    Arg.setName(Args[Idx++]);
+  unsigned i = 0;
+  for (auto &arg : fn->args())
+    arg.setName(args[i++]);
 
-  return F;
+  return fn;
 }
 
 }

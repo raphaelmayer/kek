@@ -1,87 +1,89 @@
 #pragma once
 
-// namespace lexer {
-
-static std::string IdentifierStr; // Filled in if tok_identifier
-static double NumVal;             // Filled in if tok_number
-
+#include "token.hpp"
 #include <fstream>
 #include <iostream>
-/// gettok - Return the next token from standard input.
-static int gettok(std::ifstream* in) {
-  static int LastChar = ' ';
-  std::cout << "code: " << LastChar <<", char: '" << (char)LastChar << "'\n";
+#include <string>
+
+namespace lexer {
+
+// inline to "act like a singleton"
+inline std::string identifier; // Filled in if lexer::tok_identifier
+inline double numValue;             // Filled in if lexer::tok_number
+
+// getToken - Return the next token from standard input.
+static int getToken(std::ifstream *in) {
+  static int currentChar = ' ';
+  // LOG(std::format("code: " << std::to_string(currentChar) <<", char: '" << (char)currentChar << "'"));
   // Skip any whitespace.
-  while (isspace(LastChar)) {
-    std::cout<<"isspace ";
-    LastChar = in->get();
-    // LastChar = getchar();
+  while (isspace(currentChar)) {
+    currentChar = in->get();
+    // currentChar = getchar();
   }
 
-  if (isalpha(LastChar)) { // identifier: [a-zA-Z][a-zA-Z0-9]*
-    IdentifierStr = LastChar;
-    // while (isalnum((LastChar = getchar()))) {
-    while (isalnum((LastChar = in->get()))) {
-      std::cout<<"isalnum ";
-      IdentifierStr += LastChar;
+  if (isalpha(currentChar)) { // identifier: [a-zA-Z][a-zA-Z0-9]*
+    identifier = currentChar;
+    // while (isalnum((currentChar = getchar()))) {
+    while (isalnum((currentChar = in->get()))) {
+      identifier += currentChar;
     }
 
-    if (IdentifierStr == "def")
-      return tok_def;
-    if (IdentifierStr == "extern")
-      return tok_extern;
-    if (IdentifierStr == "if")
-      return tok_if;
-    if (IdentifierStr == "then")
-      return tok_then;
-    if (IdentifierStr == "else")
-      return tok_else;
-    if (IdentifierStr == "for")
-      return tok_for;
-    if (IdentifierStr == "in")
-      return tok_in;
-    if (IdentifierStr == "binary")
-      return tok_binary;
-    if (IdentifierStr == "unary")
-      return tok_unary;
-    if (IdentifierStr == "var")
-      return tok_var;
-    return tok_identifier;
+    if (identifier == "def")
+      return lexer::tok_def;
+    if (identifier == "extern")
+      return lexer::tok_extern;
+    if (identifier == "if")
+      return lexer::tok_if;
+    if (identifier == "then")
+      return lexer::tok_then;
+    if (identifier == "else")
+      return lexer::tok_else;
+    if (identifier == "for")
+      return lexer::tok_for;
+    if (identifier == "in")
+      return lexer::tok_in;
+    if (identifier == "binary")
+      return lexer::tok_binary;
+    if (identifier == "unary")
+      return lexer::tok_unary;
+    if (identifier == "var")
+      return lexer::tok_var;
+    return lexer::tok_identifier;
   }
 
-  if (isdigit(LastChar) || LastChar == '.') { // Number: [0-9.]+
-    std::string NumStr;
+  if (isdigit(currentChar) || currentChar == '.') { // Number: [0-9.]+
+    std::string numStr;
     do {
-      NumStr += LastChar;
-      LastChar = in->get();
-      // LastChar = getchar();
-    } while (isdigit(LastChar) || LastChar == '.');
+      numStr += currentChar;
+      currentChar = in->get();
+      // currentChar = getchar();
+    } while (isdigit(currentChar) || currentChar == '.');
 
-    NumVal = strtod(NumStr.c_str(), nullptr);
-    return tok_number;
+    numValue = strtod(numStr.c_str(), nullptr);
+    return lexer::tok_number;
   }
 
-  if (LastChar == '#') {
+  if (currentChar == '#') {
     // Comment until end of line.
     do {
-      LastChar = in->get();
-      // LastChar = getchar();
+      currentChar = in->get();
+      // currentChar = getchar();
     }
-    while (LastChar != EOF && LastChar != '\n' && LastChar != '\r');
+    while (currentChar != EOF && currentChar != '\n' && currentChar != '\r');
 
-    if (LastChar != EOF)
-      return gettok(in);
+    if (currentChar != EOF)
+      return getToken(in);
   }
 
   // Check for end of file.  Don't eat the EOF.
-  if (LastChar == EOF)
-    return tok_eof;
+  if (currentChar == EOF)
+    return lexer::tok_eof;
 
   // Otherwise, just return the character as its ascii value.
-  int ThisChar = LastChar;
-  LastChar = in->get();
-  // LastChar = getchar();
-  return ThisChar;
+  int tmp = currentChar;
+  currentChar = in->get();
+  // currentChar = getchar();
+  return tmp;
 }
 
-// }
+}

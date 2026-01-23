@@ -17,29 +17,29 @@ namespace ast {
 // which captures its name, and its argument names (thus implicitly the number
 // of arguments the function takes), as well as if it is an operator.
 class PrototypeNode {
-  std::string Name;
-  std::vector<std::string> Args;
-  bool IsOperator;
-  unsigned Precedence; // Precedence if a binary op.
+  std::string name;
+  std::vector<std::string> args;
+  bool isOperator;
+  unsigned precedence; // precedence if a binary op.
 
 public:
-  PrototypeNode(const std::string &Name, std::vector<std::string> Args,
-               bool IsOperator = false, unsigned Prec = 0)
-      : Name(Name), Args(std::move(Args)), IsOperator(IsOperator),
-        Precedence(Prec) {}
+  PrototypeNode(const std::string &name, std::vector<std::string> args,
+               bool isOperator = false, unsigned precedence = 0)
+      : name(name), args(std::move(args)), isOperator(isOperator),
+        precedence(precedence) {}
 
   llvm::Function *codegen();
-  const std::string &getName() const { return Name; }
+  const std::string &getName() const { return name; }
 
-  bool isUnaryOp() const { return IsOperator && Args.size() == 1; }
-  bool isBinaryOp() const { return IsOperator && Args.size() == 2; }
+  bool isUnaryOp() const { return isOperator && args.size() == 1; }
+  bool isBinaryOp() const { return isOperator && args.size() == 2; }
 
   char getOperatorName() const {
     assert(isUnaryOp() || isBinaryOp());
-    return Name[Name.size() - 1];
+    return name[name.size() - 1];
   }
 
-  unsigned getBinaryPrecedence() const { return Precedence; }
+  unsigned getBinaryPrecedence() const { return precedence; }
 };
 
 }

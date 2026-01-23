@@ -30,85 +30,85 @@ namespace ast {
 //   br endcond, loop, endloop
 // outloop:
 llvm::Value *ForExprNode::codegen() {
-  llvm::Function *TheFunction = Builder->GetInsertBlock()->getParent();
+  llvm::Function *fn = llvmIrBuilder->GetInsertBlock()->getParent();
 
   // Create an alloca for the variable in the entry block.
-  llvm::AllocaInst *Alloca = CreateEntryBlockAlloca(TheFunction, VarName);
+  llvm::AllocaInst *alloca = createEntryBlockAlloca(fn, varName);
 
   // Emit the start code first, without 'variable' in scope.
-  llvm::Value *StartVal = Start->codegen();
-  if (!StartVal)
+  llvm::Value *startVal = startNode->codegen();
+  if (!startVal)
     return nullptr;
 
   // Store the value into the alloca.
-  Builder->CreateStore(StartVal, Alloca);
+  llvmIrBuilder->CreateStore(startVal, alloca);
 
   // Make the new basic block for the loop header, inserting after current
   // block.
-  llvm::BasicBlock *LoopBB = llvm::BasicBlock::Create(*TheContext, "loop", TheFunction);
+  llvm::BasicBlock *loopBB = llvm::BasicBlock::Create(*llvmContext, "loop", fn);
 
-  // Insert an explicit fall through from the current block to the LoopBB.
-  Builder->CreateBr(LoopBB);
+  // Insert an explicit fall through from the current block to the loopBB.
+  llvmIrBuilder->CreateBr(loopBB);
 
-  // Start insertion in LoopBB.
-  Builder->SetInsertPoint(LoopBB);
+  // Start insertion in loopBB.
+  llvmIrBuilder->SetInsertPoint(loopBB);
 
   // Within the loop, the variable is defined equal to the PHI node.  If it
   // shadows an existing variable, we have to restore it, so save it now.
-  llvm::AllocaInst *OldVal = NamedValues[VarName];
-  NamedValues[VarName] = Alloca;
+  llvm::AllocaInst *oldVal = vars[varName];
+  vars[varName] = alloca;
 
   // Emit the body of the loop.  This, like any other expr, can change the
   // current BB.  Note that we ignore the value computed by the body, but don't
   // allow an error.
-  if (!Body->codegen())
+  if (!bodyNode->codegen())
     return nullptr;
 
   // Emit the step value.
-  llvm::Value *StepVal = nullptr;
-  if (Step) {
-    StepVal = Step->codegen();
-    if (!StepVal)
+  llvm::Value *stepVal = nullptr;
+  if (stepNode) {
+    stepVal = stepNode->codegen();
+    if (!stepVal)
       return nullptr;
   } else {
     // If not specified, use 1.0.
-    StepVal = llvm::ConstantFP::get(*TheContext, llvm::APFloat(1.0));
+    stepVal = llvm::ConstantFP::get(*llvmContext, llvm::APFloat(1.0));
   }
 
   // Compute the end condition.
-  llvm::Value *EndCond = End->codegen();
-  if (!EndCond)
+  llvm::Value *endCond = endNode->codegen();
+  if (!endCond)
     return nullptr;
 
   // Reload, increment, and restore the alloca.  This handles the case where
   // the body of the loop mutates the variable.
-  llvm::Value *CurVar = Builder->CreateLoad(llvm::Type::getDoubleTy(*TheContext), Alloca,
-                                      VarName.c_str());
-  llvm::Value *NextVar = Builder->CreateFAdd(CurVar, StepVal, "nextvar");
-  Builder->CreateStore(NextVar, Alloca);
+  llvm::Value *currVar = llvmIrBuilder->CreateLoad(llvm::Type::getDoubleTy(*llvmContext), alloca,
+                                      varName.c_str());
+  llvm::Value *nextVar = llvmIrBuilder->CreateFAdd(currVar, stepVal, "nextvar");
+  llvmIrBuilder->CreateStore(nextVar, alloca);
 
   // Convert condition to a bool by comparing non-equal to 0.0.
-  EndCond = Builder->CreateFCmpONE(
-      EndCond, llvm::ConstantFP::get(*TheContext, llvm::APFloat(0.0)), "loopcond");
+  endCond = llvmIrBuilder->CreateFCmpONE(
+      endCond, llvm::ConstantFP::get(*llvmContext, llvm::APFloat(0.0)), "loopcond");
 
   // Create the "after loop" block and insert it.
-  llvm::BasicBlock *AfterBB =
-      llvm::BasicBlock::Create(*TheContext, "afterloop", TheFunction);
+  llvm::BasicBlock *afterBB =
+      llvm::BasicBlock::Create(*llvmContext, "afterloop", fn);
 
   // Insert the conditional branch into the end of LoopEndBB.
-  Builder->CreateCondBr(EndCond, LoopBB, AfterBB);
+  llvmIrBuilder->CreateCondBr(endCond, loopBB, afterBB);
 
-  // Any new code will be inserted in AfterBB.
-  Builder->SetInsertPoint(AfterBB);
+  // Any new code will be inserted in afterBB.
+  llvmIrBuilder->SetInsertPoint(afterBB);
 
   // Restore the unshadowed variable.
-  if (OldVal)
-    NamedValues[VarName] = OldVal;
+  if (oldVal)
+    vars[varName] = oldVal;
   else
-    NamedValues.erase(VarName);
+    vars.erase(varName);
 
   // for expr always returns 0.0.
-  return llvm::Constant::getNullValue(llvm::Type::getDoubleTy(*TheContext));
+  return llvm::Constant::getNullValue(llvm::Type::getDoubleTy(*llvmContext));
 }
 
 }

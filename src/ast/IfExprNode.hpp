@@ -12,12 +12,12 @@ namespace ast {
 
 // IfExprNode - Expression class for if/then/else.
 class IfExprNode : public ExprNode {
-  std::unique_ptr<ExprNode> Cond, Then, Else;
+  std::unique_ptr<ExprNode> condNode, thenNode, elseNode;
 
 public:
-  IfExprNode(std::unique_ptr<ExprNode> Cond, std::unique_ptr<ExprNode> Then,
-            std::unique_ptr<ExprNode> Else)
-      : Cond(std::move(Cond)), Then(std::move(Then)), Else(std::move(Else)) {}
+  IfExprNode(std::unique_ptr<ExprNode> condNode, std::unique_ptr<ExprNode> thenNode,
+            std::unique_ptr<ExprNode> elseNode)
+      : condNode(std::move(condNode)), thenNode(std::move(thenNode)), elseNode(std::move(elseNode)) {}
 
   llvm::Value *codegen() override;
 };

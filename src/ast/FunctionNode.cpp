@@ -13,54 +13,51 @@
 namespace ast {
     
 llvm::Function *FunctionNode::codegen() {
-  // Transfer ownership of the prototype to the FunctionProtos map, but keep a
+  // Transfer ownership of the prototype to the fnPrototypes map, but keep a
   // reference to it for use below.
-  auto &P = *Proto;
-  FunctionProtos[Proto->getName()] = std::move(Proto);
-  std::cout << "FunctionNode::codegen: next line segfaults:\n";
-  llvm::Function *TheFunction = getFunction(P.getName());
-  if (!TheFunction) {
-    std::cout << "!TheFunction\n";
+  auto &protoRef = *protoNode;
+  fnPrototypes[protoNode->getName()] = std::move(protoNode);
+  llvm::Function *fn = getFunction(protoRef.getName());
+  if (!fn) {
     return nullptr;
   }
-  std::cout << "TheFunction\n";
 
   // If this is an operator, install it.
-  if (P.isBinaryOp())
-    BinopPrecedence[P.getOperatorName()] = P.getBinaryPrecedence();
+  if (protoRef.isBinaryOp())
+    parser::binOpPrecedence[protoRef.getOperatorName()] = protoRef.getBinaryPrecedence();
 
   // Create a new basic block to start insertion into.
-  llvm::BasicBlock *BB = llvm::BasicBlock::Create(*TheContext, "entry", TheFunction);
-  Builder->SetInsertPoint(BB);
+  llvm::BasicBlock *bb = llvm::BasicBlock::Create(*llvmContext, "entry", fn);
+  llvmIrBuilder->SetInsertPoint(bb);
 
-  // Record the function arguments in the NamedValues map.
-  NamedValues.clear();
-  for (auto &Arg : TheFunction->args()) {
+  // Record the function arguments in the vars map.
+  vars.clear();
+  for (auto &arg : fn->args()) {
     // Create an alloca for this variable.
-    llvm::AllocaInst *Alloca = CreateEntryBlockAlloca(TheFunction, Arg.getName());
+    llvm::AllocaInst *alloca = createEntryBlockAlloca(fn, arg.getName());
 
     // Store the initial value into the alloca.
-    Builder->CreateStore(&Arg, Alloca);
+    llvmIrBuilder->CreateStore(&arg, alloca);
 
     // Add arguments to variable symbol table.
-    NamedValues[std::string(Arg.getName())] = Alloca;
+    vars[std::string(arg.getName())] = alloca;
   }
 
-  if (llvm::Value *RetVal = Body->codegen()) {
+  if (llvm::Value *retVal = bodyNode->codegen()) {
     // Finish off the function.
-    Builder->CreateRet(RetVal);
+    llvmIrBuilder->CreateRet(retVal);
 
     // Validate the generated code, checking for consistency.
-    verifyFunction(*TheFunction);
+    verifyFunction(*fn);
 
-    return TheFunction;
+    return fn;
   }
 
   // Error reading body, remove function.
-  TheFunction->eraseFromParent();
+  fn->eraseFromParent();
 
-  if (P.isBinaryOp())
-    BinopPrecedence.erase(P.getOperatorName());
+  if (protoRef.isBinaryOp())
+    parser::binOpPrecedence.erase(protoRef.getOperatorName());
   return nullptr;
 }
 

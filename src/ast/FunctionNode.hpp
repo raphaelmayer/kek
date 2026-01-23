@@ -13,13 +13,13 @@ namespace ast {
 
 // FunctionNode - This class represents a function definition itself.
 class FunctionNode {
-  std::unique_ptr<PrototypeNode> Proto;
-  std::unique_ptr<ExprNode> Body;
+  std::unique_ptr<PrototypeNode> protoNode;
+  std::unique_ptr<ExprNode> bodyNode;
 
 public:
-  FunctionNode(std::unique_ptr<PrototypeNode> Proto,
-              std::unique_ptr<ExprNode> Body)
-      : Proto(std::move(Proto)), Body(std::move(Body)) {}
+  FunctionNode(std::unique_ptr<PrototypeNode> protoNode,
+              std::unique_ptr<ExprNode> bodyNode)
+      : protoNode(std::move(protoNode)), bodyNode(std::move(bodyNode)) {}
 
   llvm::Function *codegen();
 };

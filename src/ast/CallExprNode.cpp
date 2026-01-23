@@ -1,5 +1,6 @@
 #include "CallExprNode.hpp"
 #include "../codegen.hpp"
+#include "../log/log.hpp"
 
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/Function.h"
@@ -9,22 +10,22 @@ namespace ast {
 
   llvm::Value *CallExprNode::codegen() {
     // Look up the name in the global module table.
-    llvm::Function *CalleeF = getFunction(Callee);
-    if (!CalleeF)
-    return LogErrorV("Unknown function referenced");
+    llvm::Function *calledFn = getFunction(fnName);
+    if (!calledFn)
+    return log::logErrorV("Unknown function referenced");
   
   // If argument mismatch error.
-  if (CalleeF->arg_size() != Args.size())
-  return LogErrorV("Incorrect # arguments passed");
+  if (calledFn->arg_size() != argNodes.size())
+  return log::logErrorV("Incorrect # arguments passed");
 
-std::vector<llvm::Value *> ArgsV;
-for (unsigned i = 0, e = Args.size(); i != e; ++i) {
-  ArgsV.push_back(Args[i]->codegen());
-  if (!ArgsV.back())
-  return nullptr;
+std::vector<llvm::Value *> argVals;
+for (unsigned i = 0, e = argNodes.size(); i != e; ++i) {
+  argVals.push_back(argNodes[i]->codegen());
+  if (!argVals.back())
+    return nullptr;
 }
 
-return Builder->CreateCall(CalleeF, ArgsV, "calltmp");
+return llvmIrBuilder->CreateCall(calledFn, argVals, "calltmp");
 }
 
 }

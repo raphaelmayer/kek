@@ -14,68 +14,46 @@
 
 #include "ast/PrototypeNode.hpp"
 #include "ast/ExprNode.hpp"
+#include "log/log.hpp"
 
-static std::unique_ptr<llvm::LLVMContext> TheContext;
-static std::unique_ptr<llvm::Module> TheModule;
-static std::unique_ptr<llvm::IRBuilder<>> Builder;
-static std::map<std::string, llvm::AllocaInst *> NamedValues;
-static std::map<std::string, std::unique_ptr<ast::PrototypeNode>> FunctionProtos;
-static llvm::ExitOnError ExitOnErr;
-
-// namespace logger {
-/// LogError* - These are little helper functions for error handling.
-inline std::unique_ptr<ast::ExprNode> LogError(const char *Str) {
-  fprintf(stderr, "Error: %s\n", Str);
-  return nullptr;
-}
-
-inline std::unique_ptr<ast::PrototypeNode> LogErrorP(const char *Str) {
-  LogError(Str);
-  return nullptr;
-}
-
-inline llvm::Value *LogErrorV(const char *Str) {
-  LogError(Str);
-  return nullptr;
-}
-
-// }
+// inline to "act like a singleton"
+inline std::unique_ptr<llvm::LLVMContext> llvmContext;
+inline std::unique_ptr<llvm::Module> llvmModule;
+inline std::unique_ptr<llvm::IRBuilder<>> llvmIrBuilder;
+inline std::map<std::string, llvm::AllocaInst *> vars;
+inline std::map<std::string, std::unique_ptr<ast::PrototypeNode>> fnPrototypes;
+inline llvm::ExitOnError exitOnErr;
 
 inline llvm::Function *getFunction(std::string Name) {
-  std::cout << "getFunction("<<Name<<")\n";
-  if (!TheModule)
-    std::cout << "TheModule is nulL!\n";
-  // First, see if the function has already been added to the current module.
-  if (auto *F = TheModule->getFunction(Name)) {
-    std::cout << "F ok\n";
-    return F;
-  }
-  std::cout << "getFunction()\n";
-  // If not, check whether we can codegen the declaration from some existing
-  // prototype.
-  auto FI = FunctionProtos.find(Name);
-  if (FI != FunctionProtos.end())
-    return FI->second->codegen();
+  // LOG("getFunction(" << Name << ")");
 
-  std::cout << "getFunction()\n";
+  // First, see if the function has already been added to the current module.
+  if (auto *fn = llvmModule->getFunction(Name)) {
+    return fn;
+  }
+
+  // If not, check whether we can codegen the declaration from some existing prototype.
+  auto fsig = fnPrototypes.find(Name);
+  if (fsig != fnPrototypes.end())
+    return fsig->second->codegen();
+
   // If no existing prototype exists, return null.
   return nullptr;
 }
 
-/// CreateEntryBlockAlloca - Create an alloca instruction in the entry block of
-/// the function.  This is used for mutable variables etc.
-static llvm::AllocaInst *CreateEntryBlockAlloca(llvm::Function *TheFunction,
-                                          llvm::StringRef VarName) {
-  llvm::IRBuilder<> TmpB(&TheFunction->getEntryBlock(),
-                   TheFunction->getEntryBlock().begin());
-  return TmpB.CreateAlloca(llvm::Type::getDoubleTy(*TheContext), nullptr, VarName);
+// createEntryBlockAlloca - Create an alloca instruction in the entry block of
+// the function.  This is used for mutable variables etc.
+static llvm::AllocaInst *createEntryBlockAlloca(llvm::Function *fn,
+                                          llvm::StringRef varName) {
+  llvm::IRBuilder<> tmp(&fn->getEntryBlock(), fn->getEntryBlock().begin());
+  return tmp.CreateAlloca(llvm::Type::getDoubleTy(*llvmContext), nullptr, varName);
 }
 
-inline static void InitializeModuleAndPassManager() {
+inline static void initializeModuleAndPassManager() {
   // Open a new module.
-  TheContext = std::make_unique<llvm::LLVMContext>();
-  TheModule = std::make_unique<llvm::Module>("my cool jit", *TheContext);
+  llvmContext = std::make_unique<llvm::LLVMContext>();
+  llvmModule = std::make_unique<llvm::Module>("my cool jit", *llvmContext);
 
-  // Create a new builder for the module.
-  Builder = std::make_unique<llvm::IRBuilder<>>(*TheContext);
+  // Create a new llvmIrBuilder for the module.
+  llvmIrBuilder = std::make_unique<llvm::IRBuilder<>>(*llvmContext);
 }

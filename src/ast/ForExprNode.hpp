@@ -13,15 +13,15 @@ namespace ast {
 
 // ForExprNode - Expression class for for/in.
 class ForExprNode : public ExprNode {
-  std::string VarName;
-  std::unique_ptr<ExprNode> Start, End, Step, Body;
+  std::string varName;
+  std::unique_ptr<ExprNode> startNode, endNode, stepNode, bodyNode;
 
 public:
-  ForExprNode(const std::string &VarName, std::unique_ptr<ExprNode> Start,
-             std::unique_ptr<ExprNode> End, std::unique_ptr<ExprNode> Step,
-             std::unique_ptr<ExprNode> Body)
-      : VarName(VarName), Start(std::move(Start)), End(std::move(End)),
-        Step(std::move(Step)), Body(std::move(Body)) {}
+  ForExprNode(const std::string &varName, std::unique_ptr<ExprNode> startNode,
+             std::unique_ptr<ExprNode> endNode, std::unique_ptr<ExprNode> stepNode,
+             std::unique_ptr<ExprNode> bodyNode)
+      : varName(varName), startNode(std::move(startNode)), endNode(std::move(endNode)),
+        stepNode(std::move(stepNode)), bodyNode(std::move(bodyNode)) {}
 
   llvm::Value *codegen() override;
 };

@@ -1,5 +1,6 @@
 #include "VariableExprNode.hpp"
 #include "../codegen.hpp"
+#include "../log/log.hpp"
 
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/Type.h"
@@ -9,12 +10,12 @@ namespace ast {
 
 llvm::Value *VariableExprNode::codegen() {
   // Look this variable up in the function.
-  llvm::Value *V = NamedValues[Name];
-  if (!V)
-    return LogErrorV("Unknown variable name");
+  llvm::Value *val = vars[name];
+  if (!val)
+    return log::logErrorV("Unknown variable name");
 
   // Load the value.
-  return Builder->CreateLoad(llvm::Type::getDoubleTy(*TheContext), V, Name.c_str());
+  return llvmIrBuilder->CreateLoad(llvm::Type::getDoubleTy(*llvmContext), val, name.c_str());
 }
 
 }

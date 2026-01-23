@@ -1,5 +1,6 @@
 #include "UnaryExprNode.hpp"
 #include "../codegen.hpp"
+#include "../log/log.hpp"
 
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/Function.h"
@@ -8,15 +9,15 @@
 namespace ast {
 
 llvm::Value *UnaryExprNode::codegen() {
-  llvm::Value *OperandV = Operand->codegen();
-  if (!OperandV)
+  llvm::Value *operandVal = operandNode->codegen();
+  if (!operandVal)
     return nullptr;
 
-  llvm::Function *F = getFunction(std::string("unary") + Opcode);
-  if (!F)
-    return LogErrorV("Unknown unary operator");
+  llvm::Function *fn = getFunction(std::string("unary") + opcode);
+  if (!fn)
+    return log::logErrorV("Unknown unary operator");
 
-  return Builder->CreateCall(F, OperandV, "unop");
+  return llvmIrBuilder->CreateCall(fn, operandVal, "unop");
 }
 
 }

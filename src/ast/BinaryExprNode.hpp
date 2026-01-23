@@ -12,13 +12,13 @@ namespace ast {
 
 // BinaryExprNode - Expression class for a binary operator.
 class BinaryExprNode : public ExprNode {
-  char Op;
-  std::unique_ptr<ExprNode> LHS, RHS;
+  char op;
+  std::unique_ptr<ExprNode> lhs, rhs;
 
 public:
-  BinaryExprNode(char Op, std::unique_ptr<ExprNode> LHS,
-                std::unique_ptr<ExprNode> RHS)
-      : Op(Op), LHS(std::move(LHS)), RHS(std::move(RHS)) {}
+  BinaryExprNode(char op, std::unique_ptr<ExprNode> lhs,
+                std::unique_ptr<ExprNode> rhs)
+      : op(op), lhs(std::move(lhs)), rhs(std::move(rhs)) {}
 
   llvm::Value *codegen() override;
 };
